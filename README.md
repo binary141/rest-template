@@ -69,33 +69,33 @@ A root admin account is seeded on first startup (see environment variables below
 
 ## API
 
-All endpoints except `/login` and `/healthcheck` require an `Authorization: Token <token>` header, obtained from the login response.
+All API endpoints are served under `/api` and, except `/api/login`, require an `Authorization: Token <token>` header, obtained from the login response.
 
 ### Auth
 
 | Method | Path      | Description         |
 |--------|-----------|---------------------|
-| `POST` | `/login`  | Log in, returns token and user |
-| `POST` | `/logout` | Invalidate the current session |
+| `POST` | `/api/login`  | Log in, returns token and user |
+| `POST` | `/api/logout` | Invalidate the current session |
 
 ### Users
 
 | Method  | Path                        | Description             |
 |---------|-----------------------------|-------------------------|
-| `POST`  | `/users`                    | Create a user           |
-| `PATCH` | `/users/:userId`            | Update email/display name |
-| `GET`   | `/users/:userId/roles`      | List roles for a user   |
-| `POST`  | `/users/:userId/roles`      | Assign a role to a user |
-| `DELETE`| `/users/:userId/roles/:roleId` | Remove a role from a user |
+| `POST`  | `/api/users`                | Create a user (admin only; sign-up is admin-created) |
+| `PATCH` | `/api/users/:userId`        | Update email/display name (own account, or any user if admin) |
+| `GET`   | `/api/users/:userId/roles`      | List roles for a user   |
+| `POST`  | `/api/users/:userId/roles`      | Assign a role to a user |
+| `DELETE`| `/api/users/:userId/roles/:roleId` | Remove a role from a user |
 
 ### Roles
 
 | Method  | Path             | Description      |
 |---------|------------------|------------------|
-| `GET`   | `/roles`         | List all roles   |
-| `POST`  | `/roles`         | Create a role    |
-| `PATCH` | `/roles/:roleId` | Update a role    |
-| `DELETE`| `/roles/:roleId` | Delete a role    |
+| `GET`   | `/api/roles`         | List all roles   |
+| `POST`  | `/api/roles`         | Create a role    |
+| `PATCH` | `/api/roles/:roleId` | Update a role    |
+| `DELETE`| `/api/roles/:roleId` | Delete a role    |
 
 ## Database migrations
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/middleware"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -91,6 +92,10 @@ func UpdateUser(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("userId"), 10, 64)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+	if c.GetInt64("userId") != id && !middleware.IsAdmin(c) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "you can only update your own account"})
 		return
 	}
 

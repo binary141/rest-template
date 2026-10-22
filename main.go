@@ -47,13 +47,14 @@ func main() {
 		c.String(http.StatusOK, "RUNNING")
 	})
 
-	r.POST("/login", users.Login)
+	api := r.Group("/api")
+	api.POST("/login", users.Login)
 
-	secured := r.Group("")
+	secured := api.Group("")
 	secured.Use(middleware.SessionCheck)
 
 	secured.POST("/logout", users.Logout)
-	secured.POST("/users", users.CreateUser)
+	secured.POST("/users", middleware.RequireAdmin, users.CreateUser)
 	secured.PATCH("/users/:userId", users.UpdateUser)
 	secured.GET("/users/:userId/roles", roles.GetUserRoles)
 	secured.POST("/users/:userId/roles", roles.AssignRole)
