@@ -57,13 +57,13 @@ func main() {
 	secured.POST("/users", middleware.RequireAdmin, users.CreateUser)
 	secured.PATCH("/users/:userId", users.UpdateUser)
 	secured.GET("/users/:userId/roles", roles.GetUserRoles)
-	secured.POST("/users/:userId/roles", roles.AssignRole)
-	secured.DELETE("/users/:userId/roles/:roleId", roles.RemoveRole)
+	secured.POST("/users/:userId/roles", middleware.RequireAdmin, roles.AssignRole)
+	secured.DELETE("/users/:userId/roles/:roleId", middleware.RequireAdmin, roles.RemoveRole)
 
 	secured.GET("/roles", roles.GetRoles)
-	secured.POST("/roles", roles.CreateRole)
-	secured.PATCH("/roles/:roleId", roles.UpdateRole)
-	secured.DELETE("/roles/:roleId", roles.DeleteRole)
+	secured.POST("/roles", middleware.RequireAdmin, roles.CreateRole)
+	secured.PATCH("/roles/:roleId", middleware.RequireAdmin, roles.UpdateRole)
+	secured.DELETE("/roles/:roleId", middleware.RequireAdmin, roles.DeleteRole)
 
 	if prod {
 		serveUI(r, frontendFS)
