@@ -1,4 +1,10 @@
 const GLOBAL_HEADERS = {};
+let unauthorizedHandler = null;
+
+// Called with the response whenever any request returns 401.
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
 
 export function setGlobalRequestHeader(header, value) {
   if (value === undefined) {
@@ -36,6 +42,10 @@ export default async function api({
   const text = await response.text().catch(() => null);
   if (text) {
     try { body = JSON.parse(text); } catch { body = text; }
+  }
+
+  if (response.status === 401 && unauthorizedHandler) {
+    unauthorizedHandler({ url, status: response.status, body });
   }
 
   return { ok: response.status >= 200 && response.status < 300, status: response.status, body };

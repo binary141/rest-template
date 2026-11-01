@@ -49,14 +49,19 @@ export const useUsersStore = defineStore('users', () => {
     return response;
   }
 
-  async function logOut() {
-    const response = await api({ url: 'logout', method: 'POST' });
+  // Drops all local auth state without contacting the server.
+  function clearSession() {
     loggedIn.value = false;
     user.value = null;
     localStorage.removeItem('user');
     setToken(null);
+  }
+
+  async function logOut() {
+    const response = await api({ url: 'logout', method: 'POST' });
+    clearSession();
     return response;
   }
 
-  return { token, loggedIn, user, setToken, logIn, logInAPI, logOut, updateUser };
+  return { token, loggedIn, user, setToken, logIn, logInAPI, logOut, updateUser, clearSession };
 });
