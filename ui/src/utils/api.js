@@ -14,12 +14,9 @@ export function setGlobalRequestHeader(header, value) {
   }
 }
 
-export default async function api({
-  url,
-  method = 'GET',
-  json = null,
-  headers = {},
-} = { url: '.' }) {
+export default async function api(
+  { url, method = 'GET', json = null, headers = {} } = { url: '.' },
+) {
   const init = { method, headers: { ...headers } };
 
   for (const key of Object.keys(GLOBAL_HEADERS)) {
@@ -41,7 +38,11 @@ export default async function api({
   let body = null;
   const text = await response.text().catch(() => null);
   if (text) {
-    try { body = JSON.parse(text); } catch { body = text; }
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
   }
 
   if (response.status === 401 && unauthorizedHandler) {

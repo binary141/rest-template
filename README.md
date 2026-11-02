@@ -143,6 +143,17 @@ make lint
 
 Lint rules are in `.golangci.yml`. The Makefile target uses `golangci-lint` on your `PATH`.
 
+Frontend lint and formatting, run from `ui/`:
+
+```bash
+npm run lint          # ESLint (Vue 3 + JS rules)
+npm run lint:fix      # apply auto-fixable ESLint problems
+npm run format        # Prettier: rewrite files
+npm run format:check  # Prettier: fail if any file needs formatting
+```
+
+ESLint config is in `ui/eslint.config.js` and Prettier settings are in `ui/.prettierrc.json`. Editor settings shared across the repo (indentation, line endings, final newline) are in `.editorconfig`. The UI expects Node 22 (`ui/.nvmrc`), which matches the Docker build.
+
 ## Production build
 
 ```bash

@@ -2,8 +2,14 @@
   <div class="page">
     <div class="card">
       <RouterLink :to="{ name: 'home' }" class="back-link">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          width="14"
+          height="14"
+        >
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
         </svg>
         Home
       </RouterLink>
@@ -16,7 +22,13 @@
           <input id="displayName" v-model="form.displayName" type="text" placeholder="Your name" />
 
           <label for="email">Email</label>
-          <input id="email" v-model="form.email" type="email" placeholder="you@example.com" required />
+          <input
+            id="email"
+            v-model="form.email"
+            type="email"
+            placeholder="you@example.com"
+            required
+          />
 
           <div class="row">
             <p v-if="profileError" class="msg error">{{ profileError }}</p>
@@ -60,15 +72,18 @@ const profileSaving = ref(false);
 const profileError = ref('');
 const profileSuccess = ref(false);
 
-const profileDirty = computed(() =>
-  form.value.displayName !== (store.user?.displayName ?? '') ||
-  form.value.email !== (store.user?.email ?? '')
+const profileDirty = computed(
+  () =>
+    form.value.displayName !== (store.user?.displayName ?? '') ||
+    form.value.email !== (store.user?.email ?? ''),
 );
 
 const joinedDate = computed(() => {
   if (!store.user?.createdAt) return '—';
   return new Date(store.user.createdAt).toLocaleDateString(undefined, {
-    year: 'numeric', month: 'long', day: 'numeric',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
   });
 });
 

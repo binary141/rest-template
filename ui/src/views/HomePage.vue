@@ -5,7 +5,7 @@
       <p class="muted">{{ store.user?.email }}</p>
       <p class="token-label">Session token</p>
       <code class="token">{{ store.token }}</code>
-      <button @click="handleLogout" :disabled="loading">
+      <button :disabled="loading" @click="handleLogout">
         {{ loading ? 'Signing out…' : 'Sign out' }}
       </button>
     </div>
