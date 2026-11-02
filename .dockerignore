@@ -1,0 +1,12 @@
+# Version control and editor/agent state
+.git
+.claude
+
+# Local secrets
+.env
+**/.env
+
+# Dependencies and build output (rebuilt inside the image)
+**/node_modules
+**/dist
+**/tmp
