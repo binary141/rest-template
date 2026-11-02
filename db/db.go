@@ -23,10 +23,11 @@ func Connect() error {
 	user := getEnv("POSTGRES_USER", "dev")
 	password := getEnv("POSTGRES_PASSWORD", "secret")
 	dbname := getEnv("POSTGRES_DB", "app")
+	sslmode := getEnv("POSTGRES_SSLMODE", "disable")
 
 	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		host, port, user, password, dbname,
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+		host, port, user, password, dbname, sslmode,
 	)
 
 	var err error

@@ -64,6 +64,7 @@ A root admin account is seeded on first startup (see environment variables below
 | `POSTGRES_USER`      | `dev`                | PostgreSQL user |
 | `POSTGRES_PASSWORD`  | `secret`             | PostgreSQL password |
 | `POSTGRES_DB`        | `app`                | PostgreSQL database name |
+| `POSTGRES_SSLMODE`   | `disable`            | PostgreSQL SSL mode: `disable`, `require`, `verify-ca`, or `verify-full` |
 | `ROOT_USER_EMAIL`    | `admin@example.com`  | Email for the seeded root admin account |
 | `ROOT_USER_PASSWORD` | `password`           | Password for the seeded root admin account |
 
