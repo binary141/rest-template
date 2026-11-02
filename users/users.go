@@ -108,6 +108,7 @@ func UpdateUser(c *gin.Context) {
 		httperror.HandleError(c, "invalid user id", http.StatusBadRequest)
 		return
 	}
+	// Ownership is enforced by the route (middleware.RequireSelfOr), not here.
 
 	var req updateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

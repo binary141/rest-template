@@ -77,9 +77,10 @@ func run() error {
 		c.String(http.StatusOK, "RUNNING")
 	})
 
-	r.POST("/login", users.Login)
+	api := r.Group("/api")
+	api.POST("/login", users.Login)
 
-	secured := r.Group("")
+	secured := api.Group("")
 	secured.Use(middleware.SessionCheck)
 
 	admin := middleware.RequireRole("admin")

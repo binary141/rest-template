@@ -47,7 +47,7 @@ Start the frontend dev server:
 cd ui && npm install && npm run dev
 ```
 
-The UI will be available at `http://localhost:5173`. The dev server proxies the API paths (`/login`, `/logout`, `/users`, `/roles`, `/healthcheck`) to the backend at `http://localhost:8080`. Set `API_PROXY_TARGET` to point it somewhere else. Browser page loads for these paths (such as `/login`, which is also a UI route) are served the app, not the API.
+The UI will be available at `http://localhost:5173`. The dev server proxies `/api/*` to the backend at `http://localhost:8080`. Set `API_PROXY_TARGET` to point it somewhere else.
 
 ### Default credentials
 
@@ -79,28 +79,28 @@ If the database connection or migrations fail, the server logs the error and exi
 
 ## API
 
-All endpoints except `/login` and `/healthcheck` require an `Authorization: Token <token>` header, obtained from the login response.
+All API endpoints are served under `/api` and, except `/api/login`, require an `Authorization: Token <token>` header, obtained from the login response.
 
 Access rules:
 
-- **Admin only** (user must hold the `admin` role): creating users, all `/roles` endpoints, and assigning or removing a user's roles.
-- **Self or admin**: updating a user (`PATCH /users/:userId`) and listing a user's roles (`GET /users/:userId/roles`).
-- **Any authenticated user**: `/me`, `/me/password`, `/logout`, and `/logout/all`.
-- **Public**: `/login`.
+- **Admin only** (user must hold the `admin` role): creating users, all `/api/roles` endpoints, and assigning or removing a user's roles.
+- **Self or admin**: updating a user (`PATCH /api/users/:userId`) and listing a user's roles (`GET /api/users/:userId/roles`).
+- **Any authenticated user**: `/api/me`, `/api/me/password`, `/api/logout`, and `/api/logout/all`.
+- **Public**: `/api/login`. `/healthcheck` (outside `/api`) is also public.
 
 Requests without permission get `403`. Missing or expired sessions get `401`.
 
-Login is rate limited per client IP: 10 attempts per 5 minutes. The window starts at the first attempt and resets once it has passed. A successful login clears the IP's count. Over the limit, `/login` returns `429` with a `Retry-After` header. The limit is per process: counts are held in memory, so each API instance enforces its own limit (running N instances allows up to N times as many attempts), and all counts reset when the process restarts.
+Login is rate limited per client IP: 10 attempts per 5 minutes. The window starts at the first attempt and resets once it has passed. A successful login clears the IP's count. Over the limit, `/api/login` returns `429` with a `Retry-After` header. The limit is per process: counts are held in memory, so each API instance enforces its own limit (running N instances allows up to N times as many attempts), and all counts reset when the process restarts.
 
 ### Auth
 
 | Method | Path      | Description         |
 |--------|-----------|---------------------|
-| `POST` | `/login`  | Log in, returns token and user |
-| `POST` | `/logout` | Invalidate the current session |
-| `POST` | `/logout/all` | Invalidate every session for the user, including the current one |
-| `GET`  | `/me`     | Current user and their roles |
-| `POST` | `/me/password` | Change password. Body: `{"currentPassword", "newPassword"}`. Signs out all other sessions. Returns `403` if the current password is wrong |
+| `POST` | `/api/login`  | Log in, returns token and user |
+| `POST` | `/api/logout` | Invalidate the current session |
+| `POST` | `/api/logout/all` | Invalidate every session for the user, including the current one |
+| `GET`  | `/api/me`     | Current user and their roles |
+| `POST` | `/api/me/password` | Change password. Body: `{"currentPassword", "newPassword"}`. Signs out all other sessions. Returns `403` if the current password is wrong |
 
 New passwords must be at least 8 characters.
 
@@ -108,20 +108,20 @@ New passwords must be at least 8 characters.
 
 | Method  | Path                        | Description             |
 |---------|-----------------------------|-------------------------|
-| `POST`  | `/users`                    | Create a user           |
-| `PATCH` | `/users/:userId`            | Update email/display name |
-| `GET`   | `/users/:userId/roles`      | List roles for a user   |
-| `POST`  | `/users/:userId/roles`      | Assign a role to a user |
-| `DELETE`| `/users/:userId/roles/:roleId` | Remove a role from a user |
+| `POST`  | `/api/users`                | Create a user (admin only; sign-up is admin-created) |
+| `PATCH` | `/api/users/:userId`        | Update email/display name (own account, or any user if admin) |
+| `GET`   | `/api/users/:userId/roles`      | List roles for a user   |
+| `POST`  | `/api/users/:userId/roles`      | Assign a role to a user |
+| `DELETE`| `/api/users/:userId/roles/:roleId` | Remove a role from a user |
 
 ### Roles
 
 | Method  | Path             | Description      |
 |---------|------------------|------------------|
-| `GET`   | `/roles`         | List all roles   |
-| `POST`  | `/roles`         | Create a role    |
-| `PATCH` | `/roles/:roleId` | Update a role    |
-| `DELETE`| `/roles/:roleId` | Delete a role    |
+| `GET`   | `/api/roles`         | List all roles   |
+| `POST`  | `/api/roles`         | Create a role    |
+| `PATCH` | `/api/roles/:roleId` | Update a role    |
+| `DELETE`| `/api/roles/:roleId` | Delete a role    |
 
 ## Database migrations
 
@@ -132,7 +132,7 @@ Migration files live in `db/migrations/` and are named `NNN_description.sql`. Th
 Logs are JSON lines on stdout with a level, a timestamp, and a message, for example:
 
 ```json
-{"time":"2026-11-02T00:26:04Z","level":"INFO","msg":"request: POST /login 200 41ms from 172.18.0.1"}
+{"time":"2026-11-02T00:26:04Z","level":"INFO","msg":"request: POST /api/login 200 41ms from 172.18.0.1"}
 ```
 
 Requests are logged unless `APP_ENV=production`. Failed requests are logged as errors for 5xx responses. With `APP_ENV=debug`, 4xx responses are logged as warnings too.
