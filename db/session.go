@@ -3,6 +3,7 @@ package db
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"time"
 )
 
@@ -16,20 +17,26 @@ type Session struct {
 
 const sessionTimeout = 15 * time.Minute
 
-func newToken() string {
+func newToken() (string, error) {
 	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate session token: %w", err)
+	}
+	return hex.EncodeToString(b), nil
 }
 
 func CreateSession(userID int64) (Session, error) {
+	token, err := newToken()
+	if err != nil {
+		return Session{}, err
+	}
 	s := Session{
-		SessionID: newToken(),
+		SessionID: token,
 		ExpiresAt: time.Now().Add(sessionTimeout).Unix(),
 		IsValid:   true,
 		UserID:    userID,
 	}
-	_, err := DB.Exec(
+	_, err = DB.Exec(
 		`INSERT INTO sessions (session_id, expires_at, is_valid, user_id) VALUES ($1, $2, $3, $4)`,
 		s.SessionID, s.ExpiresAt, s.IsValid, s.UserID,
 	)
