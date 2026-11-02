@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import api, { setGlobalRequestHeader } from '@/utils/api';
 import { clearActivity, touchActivity } from '@/utils/session';
@@ -12,6 +12,10 @@ export const useUsersStore = defineStore('users', () => {
   const token = ref(storedToken);
   const loggedIn = ref(storedToken !== null);
   const user = ref(null);
+  const roles = ref([]);
+
+  // Admin status comes from the admin role, the same check the API uses.
+  const isAdmin = computed(() => roles.value.some((role) => role.name === 'admin'));
 
   // Restore auth header on page load
   if (storedToken) {
@@ -42,6 +46,7 @@ export const useUsersStore = defineStore('users', () => {
     const response = await api({ url: 'me' });
     if (!response.ok) return false;
     user.value = response.body.user;
+    roles.value = response.body.roles;
     return true;
   }
 
@@ -80,6 +85,7 @@ export const useUsersStore = defineStore('users', () => {
   function clearSession() {
     loggedIn.value = false;
     user.value = null;
+    roles.value = [];
     setToken(null);
   }
 
@@ -100,6 +106,8 @@ export const useUsersStore = defineStore('users', () => {
     token,
     loggedIn,
     user,
+    roles,
+    isAdmin,
     setToken,
     logIn,
     fetchMe,

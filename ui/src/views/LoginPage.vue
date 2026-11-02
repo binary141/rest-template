@@ -58,6 +58,8 @@ async function handleLogin() {
   if (response.ok) {
     store.setToken(response.body.token);
     store.logIn(response.body.user);
+    // Load roles, which the login response does not include.
+    await store.fetchMe();
     router.replace(route.query.next || { name: 'home' });
   } else {
     error.value = response.body?.error ?? 'Login failed';

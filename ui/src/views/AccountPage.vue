@@ -50,7 +50,7 @@
           <span class="detail-label">Member since</span>
           <span class="detail-value">{{ joinedDate }}</span>
           <span class="detail-label">Role</span>
-          <span class="detail-value">{{ store.user?.isAdmin ? 'Admin' : 'User' }}</span>
+          <span class="detail-value">{{ store.isAdmin ? 'Admin' : 'User' }}</span>
         </div>
       </section>
 

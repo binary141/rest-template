@@ -16,25 +16,24 @@ type User struct {
 	DisplayName string    `json:"displayName" db:"display_name"`
 	Password    string    `json:"-" db:"password"`
 	CanLogin    bool      `json:"canLogin" db:"can_login"`
-	IsAdmin     bool      `json:"isAdmin" db:"is_admin"`
 	CreatedAt   time.Time `json:"createdAt" db:"created_at"`
 }
 
 func GetUserByEmail(email string) (User, error) {
 	var u User
 	err := DB.QueryRow(
-		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin, created_at FROM users WHERE email = $1 AND deleted_at IS NULL`,
+		`SELECT id, email, COALESCE(display_name, ''), password, can_login, created_at FROM users WHERE email = $1 AND deleted_at IS NULL`,
 		email,
-	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin, &u.CreatedAt)
+	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.CreatedAt)
 	return u, err
 }
 
 func GetUserByID(id int64) (User, error) {
 	var u User
 	err := DB.QueryRow(
-		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin, created_at FROM users WHERE id = $1 AND deleted_at IS NULL`,
+		`SELECT id, email, COALESCE(display_name, ''), password, can_login, created_at FROM users WHERE id = $1 AND deleted_at IS NULL`,
 		id,
-	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin, &u.CreatedAt)
+	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.CreatedAt)
 	return u, err
 }
 
@@ -98,11 +97,9 @@ func UpsertRootUser() error {
 		return err
 	}
 
+	// Admin rights come from the admin role. SeedAdminRole grants it on startup.
 	_, err = DB.Exec(
-		`INSERT INTO users 
-		(email, password, can_login, is_admin, created_at, updated_at) 
-		VALUES 
-		($1, $2, true, true, now(), now())`,
+		`INSERT INTO users (email, password, can_login, created_at, updated_at) VALUES ($1, $2, true, now(), now())`,
 		email, string(hashed),
 	)
 	if err != nil {

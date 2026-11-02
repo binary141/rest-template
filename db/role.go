@@ -98,8 +98,8 @@ func SeedAdminRole() error {
 
 	_, err := DB.Exec(`
 		INSERT INTO user_roles (user_id, role_id)
-		VALUES ($1, $2)
+		SELECT $1, id FROM roles WHERE name = 'admin'
 		ON CONFLICT DO NOTHING
-	`, userID, 1)
+	`, userID)
 	return err
 }
