@@ -20,11 +20,11 @@ var frontendFS embed.FS
 func main() {
 	if err := db.Connect(); err != nil {
 		logger.Errorf("db connect: %v", err)
-		return
+		os.Exit(1)
 	}
 	if err := db.RunMigrations(); err != nil {
 		logger.Errorf("db migrations: %v", err)
-		return
+		os.Exit(1)
 	}
 	if err := db.UpsertRootUser(); err != nil {
 		logger.Warnf("upsert root user: %v", err)

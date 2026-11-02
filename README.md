@@ -53,6 +53,10 @@ The UI will be available at `http://localhost:5173`. API requests to `/api/*` ar
 
 A root admin account is seeded on first startup (see environment variables below). The root user is automatically assigned the `admin` role.
 
+If `ROOT_USER_PASSWORD` is not set, the root account gets a random 20-character alphanumeric password, which is written to the log when the account is created. Find it in the startup logs and sign in with it. The password is not logged again after the account exists. There is no password-change endpoint yet. Set `ROOT_USER_PASSWORD` yourself to avoid this.
+
+If the database connection or migrations fail, the server logs the error and exits with a non-zero status without starting.
+
 ## Environment variables
 
 | Variable             | Default              | Description |
@@ -67,7 +71,7 @@ A root admin account is seeded on first startup (see environment variables below
 | `POSTGRES_SSLMODE`   | `disable`            | PostgreSQL SSL mode: `disable`, `require`, `verify-ca`, or `verify-full` |
 | `TRUSTED_PROXIES`    | *(empty)*            | Comma-separated IPs/CIDRs of reverse proxies whose `X-Forwarded-For` header is trusted. Leave empty unless the API sits behind a proxy, so clients cannot spoof their IP |
 | `ROOT_USER_EMAIL`    | `admin@example.com`  | Email for the seeded root admin account |
-| `ROOT_USER_PASSWORD` | `password`           | Password for the seeded root admin account |
+| `ROOT_USER_PASSWORD` | *(generated)*        | Password for the seeded root admin account. If unset, a random 20-character password is generated and logged once when the root account is created |
 
 ## API
 

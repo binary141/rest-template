@@ -1,8 +1,12 @@
 package db
 
 import (
+	"crypto/rand"
+	"fmt"
+	"os"
 	"time"
 
+	"github.com/binary141/rest-template/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -66,7 +70,16 @@ func UpsertRootUser() error {
 		return nil
 	}
 
-	password := getEnv("ROOT_USER_PASSWORD", "password")
+	password := os.Getenv("ROOT_USER_PASSWORD")
+	generated := password == ""
+	if generated {
+		gen, err := generatePassword(20)
+		if err != nil {
+			return fmt.Errorf("generate root password: %w", err)
+		}
+		password = gen
+	}
+
 	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return err
@@ -79,5 +92,32 @@ func UpsertRootUser() error {
 		($1, $2, true, true, now(), now())`,
 		email, string(hashed),
 	)
-	return err
+	if err != nil {
+		return err
+	}
+
+	if generated {
+		// Shown once, when the root account is first created.
+		logger.Warnf("ROOT_USER_PASSWORD is not set; generated root password for %s: %s", email, password)
+	}
+	return nil
+}
+
+const passwordAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+// generatePassword returns n random alphanumeric characters from crypto/rand.
+// Bytes at or above 248 (the largest multiple of 62 below 256) are rejected so
+// every character is equally likely.
+func generatePassword(n int) (string, error) {
+	out := make([]byte, 0, n)
+	buf := make([]byte, 1)
+	for len(out) < n {
+		if _, err := rand.Read(buf); err != nil {
+			return "", err
+		}
+		if buf[0] < 248 {
+			out = append(out, passwordAlphabet[int(buf[0])%len(passwordAlphabet)])
+		}
+	}
+	return string(out), nil
 }
