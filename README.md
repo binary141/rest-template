@@ -47,7 +47,7 @@ Start the frontend dev server:
 cd ui && npm install && npm run dev
 ```
 
-The UI will be available at `http://localhost:5173`. API requests to `/api/*` are proxied to the backend.
+The UI will be available at `http://localhost:5173`. The dev server proxies the API paths (`/login`, `/logout`, `/users`, `/roles`, `/healthcheck`) to the backend at `http://localhost:8080`. Set `API_PROXY_TARGET` to point it somewhere else. Browser page loads for these paths (such as `/login`, which is also a UI route) are served the app, not the API.
 
 ### Default credentials
 
@@ -61,8 +61,9 @@ If the database connection or migrations fail, the server logs the error and exi
 
 | Variable             | Default              | Description |
 |----------------------|----------------------|-------------|
-| `APP_ENV`            | `dev`                | Set to `production` to enable release mode and disable request logging |
+| `APP_ENV`            | `dev`                | Set to `production` to serve the embedded UI and turn off per-request logging. Set to `debug` to log all 4xx errors as warnings |
 | `LOG_LEVEL`          | `debug`              | Log level: `debug`, `info`, `warn`, or `error` |
+| `PORT`               | `8080`               | Port the API listens on |
 | `POSTGRES_HOST`      | `db`                 | PostgreSQL host |
 | `POSTGRES_PORT`      | `5432`               | PostgreSQL port |
 | `POSTGRES_USER`      | `dev`                | PostgreSQL user |
@@ -117,8 +118,32 @@ Login is rate limited per client IP: 10 attempts per 5 minutes. The window start
 
 Migration files live in `db/migrations/` and are named `NNN_description.sql`. They are applied automatically in lexicographic order on startup. Applied migrations are tracked in the `schema_migrations` table and will not be re-run.
 
+## Logging
+
+Logs are JSON lines on stdout with a level, a timestamp, and a message, for example:
+
+```json
+{"time":"2026-11-02T00:26:04Z","level":"INFO","msg":"request: POST /login 200 41ms from 172.18.0.1"}
+```
+
+Requests are logged unless `APP_ENV=production`. Failed requests are logged as errors for 5xx responses. With `APP_ENV=debug`, 4xx responses are logged as warnings too.
+
+## Shutdown
+
+The server handles SIGINT and SIGTERM by stopping new connections and waiting up to 10 seconds for in-flight requests to finish. It then closes the database and exits.
+
+## Linting
+
+```bash
+make lint
+```
+
+Lint rules are in `.golangci.yml`. The Makefile target uses `golangci-lint` on your `PATH`.
+
 ## Production build
 
 ```bash
 docker build --target final -t rest-template .
 ```
+
+The image builds the UI in a Node stage and embeds it in the Go binary, so no local `npm` or `make build-ui` step is needed. `.dockerignore` keeps `.git`, `node_modules`, build output, and `.env` files out of the build context.
