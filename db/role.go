@@ -73,6 +73,20 @@ func RemoveRole(userID, roleID int64) error {
 	return err
 }
 
+// UserHasRole reports whether the user has the role with the given name.
+func UserHasRole(userID int64, roleName string) (bool, error) {
+	var has bool
+	err := DB.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1
+			FROM user_roles ur
+			JOIN roles r ON r.id = ur.role_id
+			WHERE ur.user_id = $1 AND r.name = $2
+		)
+	`, userID, roleName).Scan(&has)
+	return has, err
+}
+
 // SeedAdminRole ensures the "admin" role exists and is assigned to the root user.
 func SeedAdminRole() error {
 	email := getEnv("ROOT_USER_EMAIL", "admin@example.com")

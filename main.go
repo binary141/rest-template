@@ -52,17 +52,19 @@ func main() {
 	secured := r.Group("")
 	secured.Use(middleware.SessionCheck)
 
-	secured.POST("/logout", users.Logout)
-	secured.POST("/users", users.CreateUser)
-	secured.PATCH("/users/:userId", users.UpdateUser)
-	secured.GET("/users/:userId/roles", roles.GetUserRoles)
-	secured.POST("/users/:userId/roles", roles.AssignRole)
-	secured.DELETE("/users/:userId/roles/:roleId", roles.RemoveRole)
+	admin := middleware.RequireRole("admin")
 
-	secured.GET("/roles", roles.GetRoles)
-	secured.POST("/roles", roles.CreateRole)
-	secured.PATCH("/roles/:roleId", roles.UpdateRole)
-	secured.DELETE("/roles/:roleId", roles.DeleteRole)
+	secured.POST("/logout", users.Logout)
+	secured.POST("/users", admin, users.CreateUser)
+	secured.PATCH("/users/:userId", middleware.RequireSelfOr("userId", "admin"), users.UpdateUser)
+	secured.GET("/users/:userId/roles", middleware.RequireSelfOr("userId", "admin"), roles.GetUserRoles)
+	secured.POST("/users/:userId/roles", admin, roles.AssignRole)
+	secured.DELETE("/users/:userId/roles/:roleId", admin, roles.RemoveRole)
+
+	secured.GET("/roles", admin, roles.GetRoles)
+	secured.POST("/roles", admin, roles.CreateRole)
+	secured.PATCH("/roles/:roleId", admin, roles.UpdateRole)
+	secured.DELETE("/roles/:roleId", admin, roles.DeleteRole)
 
 	if prod {
 		serveUI(r, frontendFS)

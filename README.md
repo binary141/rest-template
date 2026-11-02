@@ -72,6 +72,14 @@ A root admin account is seeded on first startup (see environment variables below
 
 All endpoints except `/login` and `/healthcheck` require an `Authorization: Token <token>` header, obtained from the login response.
 
+Access rules:
+
+- **Admin only** (user must hold the `admin` role): creating users, all `/roles` endpoints, and assigning or removing a user's roles.
+- **Self or admin**: updating a user (`PATCH /users/:userId`) and listing a user's roles (`GET /users/:userId/roles`).
+- **Any authenticated user**: `/logout`.
+
+Requests without permission get `403`. Missing or expired sessions get `401`.
+
 ### Auth
 
 | Method | Path      | Description         |
