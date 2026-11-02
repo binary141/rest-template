@@ -3,13 +3,21 @@ package db
 import (
 	"embed"
 	"fmt"
-	"log"
 	"os"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/binary141/rest-template/logger"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
+)
+
+// Connection pool limits. Each API instance holds at most maxOpenConns connections.
+const (
+	maxOpenConns    = 25
+	maxIdleConns    = 5
+	connMaxLifetime = 30 * time.Minute
 )
 
 //go:embed migrations/*.sql
@@ -35,6 +43,10 @@ func Connect() error {
 	if err != nil {
 		return fmt.Errorf("db: open: %w", err)
 	}
+
+	DB.SetMaxOpenConns(maxOpenConns)
+	DB.SetMaxIdleConns(maxIdleConns)
+	DB.SetConnMaxLifetime(connMaxLifetime)
 
 	if err = DB.Ping(); err != nil {
 		return fmt.Errorf("db: ping: %w", err)
