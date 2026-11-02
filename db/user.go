@@ -23,19 +23,32 @@ type User struct {
 func GetUserByEmail(email string) (User, error) {
 	var u User
 	err := DB.QueryRow(
-		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin FROM users WHERE email = $1 AND deleted_at IS NULL`,
+		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin, created_at FROM users WHERE email = $1 AND deleted_at IS NULL`,
 		email,
-	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin)
+	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin, &u.CreatedAt)
 	return u, err
 }
 
 func GetUserByID(id int64) (User, error) {
 	var u User
 	err := DB.QueryRow(
-		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin FROM users WHERE id = $1 AND deleted_at IS NULL`,
+		`SELECT id, email, COALESCE(display_name, ''), password, can_login, is_admin, created_at FROM users WHERE id = $1 AND deleted_at IS NULL`,
 		id,
-	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin)
+	).Scan(&u.Id, &u.Email, &u.DisplayName, &u.Password, &u.CanLogin, &u.IsAdmin, &u.CreatedAt)
 	return u, err
+}
+
+// UpdatePassword hashes plaintext and stores it as the user's password.
+func UpdatePassword(id int64, plaintext string) error {
+	hashed, err := bcrypt.GenerateFromPassword([]byte(plaintext), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	_, err = DB.Exec(
+		`UPDATE users SET password = $2, updated_at = now() WHERE id = $1`,
+		id, string(hashed),
+	)
+	return err
 }
 
 func CreateUser(email, displayName, password string) error {

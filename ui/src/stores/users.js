@@ -3,11 +3,14 @@ import { defineStore } from 'pinia';
 import api, { setGlobalRequestHeader } from '@/utils/api';
 
 export const useUsersStore = defineStore('users', () => {
+  // Only the session token is persisted. The user is loaded from GET /me.
+  // An older build stored the user in localStorage too, so remove that copy.
+  localStorage.removeItem('user');
+
   const storedToken = localStorage.getItem('token');
-  const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
   const token = ref(storedToken);
   const loggedIn = ref(storedToken !== null);
-  const user = ref(storedUser);
+  const user = ref(null);
 
   // Restore auth header on page load
   if (storedToken) {
@@ -28,7 +31,15 @@ export const useUsersStore = defineStore('users', () => {
   function logIn(userData) {
     user.value = userData;
     loggedIn.value = true;
-    localStorage.setItem('user', JSON.stringify(userData));
+  }
+
+  // Loads the signed-in user from the server. Returns false if the request failed.
+  // A 401 also triggers the global handler, which signs the user out.
+  async function fetchMe() {
+    const response = await api({ url: 'me' });
+    if (!response.ok) return false;
+    user.value = response.body.user;
+    return true;
   }
 
   async function logInAPI(credentials) {
@@ -42,10 +53,23 @@ export const useUsersStore = defineStore('users', () => {
       json: fields,
     });
     if (response.ok) {
-      const updated = { ...user.value, ...fields };
-      user.value = updated;
-      localStorage.setItem('user', JSON.stringify(updated));
+      user.value = { ...user.value, ...fields };
     }
+    return response;
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    return api({
+      url: 'me/password',
+      method: 'POST',
+      json: { currentPassword, newPassword },
+    });
+  }
+
+  // Ends every session, including this one, then clears local state.
+  async function logOutAll() {
+    const response = await api({ url: 'logout/all', method: 'POST' });
+    if (response.ok) clearSession();
     return response;
   }
 
@@ -53,7 +77,6 @@ export const useUsersStore = defineStore('users', () => {
   function clearSession() {
     loggedIn.value = false;
     user.value = null;
-    localStorage.removeItem('user');
     setToken(null);
   }
 
@@ -63,5 +86,18 @@ export const useUsersStore = defineStore('users', () => {
     return response;
   }
 
-  return { token, loggedIn, user, setToken, logIn, logInAPI, logOut, updateUser, clearSession };
+  return {
+    token,
+    loggedIn,
+    user,
+    setToken,
+    logIn,
+    fetchMe,
+    logInAPI,
+    logOut,
+    logOutAll,
+    updateUser,
+    changePassword,
+    clearSession,
+  };
 });

@@ -84,7 +84,11 @@ func run() error {
 
 	admin := middleware.RequireRole("admin")
 
+	secured.GET("/me", users.Me)
+	secured.POST("/me/password", users.ChangePassword)
+
 	secured.POST("/logout", users.Logout)
+	secured.POST("/logout/all", users.LogoutAll)
 	secured.POST("/users", admin, users.CreateUser)
 	secured.PATCH("/users/:userId", middleware.RequireSelfOr("userId", "admin"), users.UpdateUser)
 	secured.GET("/users/:userId/roles", middleware.RequireSelfOr("userId", "admin"), roles.GetUserRoles)

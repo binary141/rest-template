@@ -53,15 +53,124 @@
           <span class="detail-value">{{ store.user?.isAdmin ? 'Admin' : 'User' }}</span>
         </div>
       </section>
+
+      <div class="divider" />
+
+      <section>
+        <h2>Change password</h2>
+        <form @submit.prevent="savePassword">
+          <label for="currentPassword">Current password</label>
+          <input
+            id="currentPassword"
+            v-model="passwords.current"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+
+          <label for="newPassword">New password</label>
+          <input
+            id="newPassword"
+            v-model="passwords.next"
+            type="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          />
+
+          <label for="confirmPassword">Confirm new password</label>
+          <input
+            id="confirmPassword"
+            v-model="passwords.confirm"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          />
+
+          <div class="row">
+            <p v-if="passwordError" class="msg error">{{ passwordError }}</p>
+            <p v-else-if="passwordSuccess" class="msg success">
+              Password changed. Other sessions were signed out.
+            </p>
+            <button type="submit" :disabled="passwordSaving">
+              {{ passwordSaving ? 'Saving…' : 'Change password' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div class="divider" />
+
+      <section>
+        <h2>Sessions</h2>
+        <p class="hint">Sign out of every device, including this one.</p>
+        <div class="row">
+          <p v-if="logoutAllError" class="msg error">{{ logoutAllError }}</p>
+          <button
+            type="button"
+            class="danger-btn"
+            :disabled="loggingOutAll"
+            @click="signOutEverywhere"
+          >
+            {{ loggingOutAll ? 'Signing out…' : 'Sign out everywhere' }}
+          </button>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useUsersStore } from '@/stores/users';
 
 const store = useUsersStore();
+const router = useRouter();
+
+const passwords = ref({ current: '', next: '', confirm: '' });
+const passwordSaving = ref(false);
+const passwordError = ref('');
+const passwordSuccess = ref(false);
+
+const loggingOutAll = ref(false);
+const logoutAllError = ref('');
+
+async function savePassword() {
+  passwordError.value = '';
+  passwordSuccess.value = false;
+
+  if (passwords.value.next !== passwords.value.confirm) {
+    passwordError.value = 'New passwords do not match';
+    return;
+  }
+
+  passwordSaving.value = true;
+  const response = await store.changePassword(passwords.value.current, passwords.value.next);
+  passwordSaving.value = false;
+
+  if (response.ok) {
+    passwords.value = { current: '', next: '', confirm: '' };
+    passwordSuccess.value = true;
+  } else {
+    passwordError.value = response.body?.error ?? 'Failed to change password';
+  }
+}
+
+async function signOutEverywhere() {
+  logoutAllError.value = '';
+  loggingOutAll.value = true;
+  const response = await store.logOutAll();
+  loggingOutAll.value = false;
+
+  if (response.ok) {
+    router.push({ name: 'login' });
+  } else {
+    logoutAllError.value = response.body?.error ?? 'Could not sign out everywhere';
+  }
+}
 
 const form = ref({
   displayName: store.user?.displayName ?? '',
@@ -247,5 +356,17 @@ button:disabled {
 .detail-value {
   font-size: 0.9rem;
   color: #ccc;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 0.5rem;
+}
+
+.danger-btn {
+  margin-left: 0;
+  background: #7f1d1d;
+  color: #fecaca;
 }
 </style>

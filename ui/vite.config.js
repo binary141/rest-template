@@ -8,7 +8,7 @@ const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8080';
 // Top-level API paths called by src/utils/api.js and src/stores/users.js.
 // Browser page loads for these paths (e.g. /login, which is also a UI route)
 // are served the SPA instead of being proxied.
-const apiPaths = ['/login', '/logout', '/users', '/roles', '/healthcheck'];
+const apiPaths = ['/login', '/logout', '/me', '/users', '/roles', '/healthcheck'];
 
 const proxy = Object.fromEntries(
   apiPaths.map((path) => [

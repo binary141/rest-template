@@ -24,13 +24,17 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to) => {
   const store = useUsersStore();
-  if (to.meta.allowAnonymous || store.loggedIn) {
-    next();
-  } else {
-    next({ name: 'login', query: { next: to.fullPath } });
-  }
+  if (to.meta.allowAnonymous) return true;
+
+  const loginRedirect = { name: 'login', query: { next: to.fullPath } };
+  if (!store.loggedIn) return loginRedirect;
+
+  // After a page reload the token is stored but the user is not, so load it from the server.
+  if (!store.user && !(await store.fetchMe())) return loginRedirect;
+
+  return true;
 });
 
 // Any 401 (expired or revoked session) sends the user to the login page,

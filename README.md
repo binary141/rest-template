@@ -85,7 +85,8 @@ Access rules:
 
 - **Admin only** (user must hold the `admin` role): creating users, all `/roles` endpoints, and assigning or removing a user's roles.
 - **Self or admin**: updating a user (`PATCH /users/:userId`) and listing a user's roles (`GET /users/:userId/roles`).
-- **Any authenticated user**: `/logout`.
+- **Any authenticated user**: `/me`, `/me/password`, `/logout`, and `/logout/all`.
+- **Public**: `/login`.
 
 Requests without permission get `403`. Missing or expired sessions get `401`.
 
@@ -97,6 +98,11 @@ Login is rate limited per client IP: 10 attempts per 5 minutes. The window start
 |--------|-----------|---------------------|
 | `POST` | `/login`  | Log in, returns token and user |
 | `POST` | `/logout` | Invalidate the current session |
+| `POST` | `/logout/all` | Invalidate every session for the user, including the current one |
+| `GET`  | `/me`     | Current user and their roles |
+| `POST` | `/me/password` | Change password. Body: `{"currentPassword", "newPassword"}`. Signs out all other sessions. Returns `403` if the current password is wrong |
+
+New passwords must be at least 8 characters.
 
 ### Users
 

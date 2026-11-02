@@ -72,3 +72,15 @@ func DeleteSession(token string) error {
 	_, err := DB.Exec(`DELETE FROM sessions WHERE session_id = $1`, token)
 	return err
 }
+
+// DeleteUserSessions ends every session for the user.
+func DeleteUserSessions(userID int64) error {
+	_, err := DB.Exec(`DELETE FROM sessions WHERE user_id = $1`, userID)
+	return err
+}
+
+// DeleteOtherSessions ends every session for the user except keepToken.
+func DeleteOtherSessions(userID int64, keepToken string) error {
+	_, err := DB.Exec(`DELETE FROM sessions WHERE user_id = $1 AND session_id <> $2`, userID, keepToken)
+	return err
+}
