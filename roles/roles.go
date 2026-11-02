@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/httperror"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +14,7 @@ import (
 func GetRoles(c *gin.Context) {
 	roles, err := db.GetRoles()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusOK, roles)
@@ -28,17 +29,17 @@ type roleRequest struct {
 func CreateRole(c *gin.Context) {
 	var req roleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 	if strings.TrimSpace(req.Name) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
+		httperror.HandleError(c, "name is required", http.StatusBadRequest)
 		return
 	}
 
 	role, err := db.CreateRole(req.Name, req.Description)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusCreated, role)
@@ -48,23 +49,23 @@ func CreateRole(c *gin.Context) {
 func UpdateRole(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("roleId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid role id"})
+		httperror.HandleError(c, "invalid role id", http.StatusBadRequest)
 		return
 	}
 
 	var req roleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 	if strings.TrimSpace(req.Name) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
+		httperror.HandleError(c, "name is required", http.StatusBadRequest)
 		return
 	}
 
 	role, err := db.UpdateRole(id, req.Name, req.Description)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusOK, role)
@@ -74,12 +75,12 @@ func UpdateRole(c *gin.Context) {
 func DeleteRole(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("roleId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid role id"})
+		httperror.HandleError(c, "invalid role id", http.StatusBadRequest)
 		return
 	}
 
 	if err := db.DeleteRole(id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -89,13 +90,13 @@ func DeleteRole(c *gin.Context) {
 func GetUserRoles(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("userId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		httperror.HandleError(c, "invalid user id", http.StatusBadRequest)
 		return
 	}
 
 	userRoles, err := db.GetUserRoles(userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusOK, userRoles)
@@ -109,18 +110,18 @@ type assignRoleRequest struct {
 func AssignRole(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("userId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		httperror.HandleError(c, "invalid user id", http.StatusBadRequest)
 		return
 	}
 
 	var req assignRoleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 
 	if err := db.AssignRole(userID, req.RoleID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -130,17 +131,17 @@ func AssignRole(c *gin.Context) {
 func RemoveRole(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("userId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		httperror.HandleError(c, "invalid user id", http.StatusBadRequest)
 		return
 	}
 	roleID, err := strconv.ParseInt(c.Param("roleId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid role id"})
+		httperror.HandleError(c, "invalid role id", http.StatusBadRequest)
 		return
 	}
 
 	if err := db.RemoveRole(userID, roleID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusNoContent)

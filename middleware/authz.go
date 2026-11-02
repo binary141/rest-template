@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/httperror"
 	"github.com/gin-gonic/gin"
 )
 
@@ -24,17 +25,17 @@ func RequireRole(role string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID, ok := CallerID(c)
 		if !ok {
-			c.AbortWithStatus(http.StatusUnauthorized)
+			httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 
 		has, err := db.UserHasRole(userID, role)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "could not check permissions"})
+			httperror.HandleError(c, "could not check permissions", http.StatusInternalServerError)
 			return
 		}
 		if !has {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			httperror.HandleError(c, "forbidden", http.StatusForbidden)
 			return
 		}
 		c.Next()
@@ -47,7 +48,7 @@ func RequireSelfOr(param, role string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		callerID, ok := CallerID(c)
 		if !ok {
-			c.AbortWithStatus(http.StatusUnauthorized)
+			httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 
@@ -58,11 +59,11 @@ func RequireSelfOr(param, role string) gin.HandlerFunc {
 
 		has, err := db.UserHasRole(callerID, role)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "could not check permissions"})
+			httperror.HandleError(c, "could not check permissions", http.StatusInternalServerError)
 			return
 		}
 		if !has {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			httperror.HandleError(c, "forbidden", http.StatusForbidden)
 			return
 		}
 		c.Next()

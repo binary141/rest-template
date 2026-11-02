@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/httperror"
 	"github.com/gin-gonic/gin"
 )
 
@@ -12,24 +13,24 @@ import (
 func SessionCheck(c *gin.Context) {
 	h := c.GetHeader("Authorization")
 	if h == "" {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
 	parts := strings.SplitN(h, "Token ", 2)
 	if len(parts) != 2 || parts[1] == "" {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
 	session, valid := db.IsValidSession(parts[1])
 	if !valid {
-		c.AbortWithStatus(http.StatusUnauthorized)
+		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
 	if err := db.ExtendSession(session.ID); err != nil {
-		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 

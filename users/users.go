@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/httperror"
 	"github.com/binary141/rest-template/ratelimit"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -25,37 +26,37 @@ func Login(c *gin.Context) {
 	ip := c.ClientIP()
 	if ok, retryAfter := loginLimiter.Allow(ip); !ok {
 		c.Header("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retryAfter)))
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many login attempts, try again later"})
+		httperror.HandleError(c, "too many login attempts, try again later", http.StatusTooManyRequests)
 		return
 	}
 
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 	if req.Email == "" || req.Password == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password are required"})
+		httperror.HandleError(c, "email and password are required", http.StatusBadRequest)
 		return
 	}
 
 	user, err := db.GetUserByEmail(req.Email)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+		httperror.HandleError(c, "invalid credentials", http.StatusUnauthorized)
 		return
 	}
 	if !user.CanLogin {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "account is disabled"})
+		httperror.HandleError(c, "account is disabled", http.StatusUnauthorized)
 		return
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+		httperror.HandleError(c, "invalid credentials", http.StatusUnauthorized)
 		return
 	}
 
 	session, err := db.CreateSession(user.Id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create session"})
+		httperror.HandleError(c, "could not create session", http.StatusInternalServerError)
 		return
 	}
 
@@ -66,7 +67,7 @@ func Login(c *gin.Context) {
 func Logout(c *gin.Context) {
 	token, _ := c.Get("sessionToken")
 	if err := db.DeleteSession(token.(string)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "OK"})
@@ -81,16 +82,16 @@ type createUserRequest struct {
 func CreateUser(c *gin.Context) {
 	var req createUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 	if strings.TrimSpace(req.Email) == "" || req.Password == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password are required"})
+		httperror.HandleError(c, "email and password are required", http.StatusBadRequest)
 		return
 	}
 
 	if err := db.CreateUser(req.Email, req.DisplayName, req.Password); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusCreated)
@@ -104,22 +105,22 @@ type updateUserRequest struct {
 func UpdateUser(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("userId"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		httperror.HandleError(c, "invalid user id", http.StatusBadRequest)
 		return
 	}
 
 	var req updateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
+		httperror.HandleError(c, "unable to parse request", http.StatusBadRequest)
 		return
 	}
 	if strings.TrimSpace(req.Email) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email is required"})
+		httperror.HandleError(c, "email is required", http.StatusBadRequest)
 		return
 	}
 
 	if err := db.UpdateUser(id, req.Email, req.DisplayName); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusNoContent)
