@@ -70,6 +70,9 @@ If the database connection or migrations fail, the server logs the error and exi
 | `POSTGRES_PASSWORD`  | `secret`             | PostgreSQL password |
 | `POSTGRES_DB`        | `app`                | PostgreSQL database name |
 | `POSTGRES_SSLMODE`   | `disable`            | PostgreSQL SSL mode: `disable`, `require`, `verify-ca`, or `verify-full` |
+| `DB_MAX_OPEN_CONNS`  | `25`                 | Maximum open database connections per API instance. Must be at least 1 |
+| `DB_MAX_IDLE_CONNS`  | `5`                  | Maximum idle database connections kept per API instance. Must be 0 or more |
+| `DB_CONN_MAX_LIFETIME` | `30m`              | Maximum time a database connection may be reused, as a Go duration such as `30m` or `1h`. `0` means no limit |
 | `TRUSTED_PROXIES`    | *(empty)*            | Comma-separated IPs/CIDRs of reverse proxies whose `X-Forwarded-For` header is trusted. Leave empty unless the API sits behind a proxy, so clients cannot spoof their IP |
 | `ROOT_USER_EMAIL`    | `admin@example.com`  | Email for the seeded root admin account |
 | `ROOT_USER_PASSWORD` | *(generated)*        | Password for the seeded root admin account. If unset, a random 20-character password is generated and logged once when the root account is created |

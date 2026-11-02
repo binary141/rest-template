@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,11 +14,11 @@ import (
 	_ "github.com/lib/pq"
 )
 
-// Connection pool limits. Each API instance holds at most maxOpenConns connections.
+// Connection pool defaults, used when the matching env var is unset.
 const (
-	maxOpenConns    = 25
-	maxIdleConns    = 5
-	connMaxLifetime = 30 * time.Minute
+	defaultMaxOpenConns    = 25
+	defaultMaxIdleConns    = 5
+	defaultConnMaxLifetime = 30 * time.Minute
 )
 
 //go:embed migrations/*.sql
@@ -25,7 +26,38 @@ var migrations embed.FS
 
 var DB *sqlx.DB
 
+// poolSettings reads DB_MAX_OPEN_CONNS, DB_MAX_IDLE_CONNS, and DB_CONN_MAX_LIFETIME.
+// Each API instance holds at most maxOpen connections.
+func poolSettings() (maxOpen, maxIdle int, maxLifetime time.Duration, err error) {
+	maxOpen = defaultMaxOpenConns
+	if v := os.Getenv("DB_MAX_OPEN_CONNS"); v != "" {
+		if maxOpen, err = strconv.Atoi(v); err != nil || maxOpen < 1 {
+			return 0, 0, 0, fmt.Errorf("DB_MAX_OPEN_CONNS must be an integer >= 1, got %q", v)
+		}
+	}
+
+	maxIdle = defaultMaxIdleConns
+	if v := os.Getenv("DB_MAX_IDLE_CONNS"); v != "" {
+		if maxIdle, err = strconv.Atoi(v); err != nil || maxIdle < 0 {
+			return 0, 0, 0, fmt.Errorf("DB_MAX_IDLE_CONNS must be an integer >= 0, got %q", v)
+		}
+	}
+
+	maxLifetime = defaultConnMaxLifetime
+	if v := os.Getenv("DB_CONN_MAX_LIFETIME"); v != "" {
+		if maxLifetime, err = time.ParseDuration(v); err != nil || maxLifetime < 0 {
+			return 0, 0, 0, fmt.Errorf("DB_CONN_MAX_LIFETIME must be a duration >= 0 such as 30m, got %q", v)
+		}
+	}
+	return maxOpen, maxIdle, maxLifetime, nil
+}
+
 func Connect() error {
+	maxOpen, maxIdle, maxLifetime, err := poolSettings()
+	if err != nil {
+		return err
+	}
+
 	host := getEnv("POSTGRES_HOST", "db")
 	port := getEnv("POSTGRES_PORT", "5432")
 	user := getEnv("POSTGRES_USER", "dev")
@@ -38,15 +70,14 @@ func Connect() error {
 		host, port, user, password, dbname, sslmode,
 	)
 
-	var err error
 	DB, err = sqlx.Open("postgres", dsn)
 	if err != nil {
 		return fmt.Errorf("db: open: %w", err)
 	}
 
-	DB.SetMaxOpenConns(maxOpenConns)
-	DB.SetMaxIdleConns(maxIdleConns)
-	DB.SetConnMaxLifetime(connMaxLifetime)
+	DB.SetMaxOpenConns(maxOpen)
+	DB.SetMaxIdleConns(maxIdle)
+	DB.SetConnMaxLifetime(maxLifetime)
 
 	if err = DB.Ping(); err != nil {
 		return fmt.Errorf("db: ping: %w", err)
