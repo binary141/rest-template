@@ -1,11 +1,16 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/binary141/rest-template/db"
 	"github.com/binary141/rest-template/logger"
@@ -17,14 +22,23 @@ import (
 
 var frontendFS embed.FS
 
+const shutdownTimeout = 10 * time.Second
+
 func main() {
-	if err := db.Connect(); err != nil {
-		logger.Errorf("db connect: %v", err)
+	if err := run(); err != nil {
+		logger.Errorf("server stopped with error: %v", err)
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	if err := db.Connect(); err != nil {
+		return fmt.Errorf("db connect: %w", err)
+	}
+	defer func() { _ = db.DB.Close() }()
+
 	if err := db.RunMigrations(); err != nil {
-		logger.Errorf("db migrations: %v", err)
-		os.Exit(1)
+		return fmt.Errorf("db migrations: %w", err)
 	}
 	if err := db.UpsertRootUser(); err != nil {
 		logger.Warnf("upsert root user: %v", err)
@@ -34,9 +48,7 @@ func main() {
 	}
 
 	prod := os.Getenv("APP_ENV") == "production"
-	if prod {
-		gin.SetMode(gin.ReleaseMode)
-	}
+	gin.SetMode(gin.ReleaseMode)
 
 	r := gin.New()
 
@@ -50,11 +62,13 @@ func main() {
 		}
 	}
 	if err := r.SetTrustedProxies(trusted); err != nil {
-		logger.Errorf("invalid TRUSTED_PROXIES: %v", err)
-		return
+		return fmt.Errorf("invalid TRUSTED_PROXIES: %w", err)
 	}
 
-	r.Use(gin.Recovery())
+	r.Use(gin.CustomRecovery(func(c *gin.Context, err any) {
+		logger.Errorf("panic recovered: %s %s: %v", c.Request.Method, c.Request.URL.Path, err)
+		c.AbortWithStatus(http.StatusInternalServerError)
+	}))
 	if !prod {
 		r.Use(middleware.RequestLogger())
 	}
@@ -83,23 +97,56 @@ func main() {
 	secured.DELETE("/roles/:roleId", admin, roles.DeleteRole)
 
 	if prod {
-		serveUI(r, frontendFS)
+		if err := serveUI(r, frontendFS); err != nil {
+			return fmt.Errorf("serve ui: %w", err)
+		}
 	}
 
-	if err := r.Run(":8080"); err != nil {
-		logger.Errorf("failed to start server: %v", err)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
 	}
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	// Stop on SIGINT or SIGTERM so in-flight requests can finish.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	listenErr := make(chan error, 1)
+	go func() {
+		listenErr <- srv.ListenAndServe()
+	}()
+	logger.Infof("server listening on port %s", port)
+
+	select {
+	case err := <-listenErr:
+		return fmt.Errorf("listen: %w", err)
+	case <-ctx.Done():
+	}
+
+	logger.Infof("shutting down (timeout %s)", shutdownTimeout)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	logger.Info("server stopped")
+	return nil
 }
 
-func serveUI(r *gin.Engine, uiFS embed.FS) {
+func serveUI(r *gin.Engine, uiFS embed.FS) error {
 	distFS, err := fs.Sub(uiFS, "dist")
 	if err != nil {
-		panic(err)
+		return err
 	}
 
 	assetsFS, err := fs.Sub(distFS, "assets")
 	if err != nil {
-		panic(err)
+		return err
 	}
 
 	r.StaticFS("/assets", http.FS(assetsFS))
@@ -121,4 +168,5 @@ func serveUI(r *gin.Engine, uiFS embed.FS) {
 		}
 		c.Data(http.StatusOK, "text/html; charset=utf-8", data)
 	})
+	return nil
 }

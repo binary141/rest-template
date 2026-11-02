@@ -10,5 +10,5 @@ tidy:
 build-ui:
 	cd ui && npm run build-prod
 
-build-image: build-ui
+build-image:
 	docker build --target final -t rest-template .
