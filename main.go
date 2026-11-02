@@ -56,7 +56,7 @@ func main() {
 
 	r.Use(gin.Recovery())
 	if !prod {
-		r.Use(gin.Logger())
+		r.Use(middleware.RequestLogger())
 	}
 
 	r.GET("/healthcheck", func(c *gin.Context) {

@@ -20,12 +20,12 @@ import (
 func HandleError(c *gin.Context, msg string, status int) {
 	if status >= http.StatusInternalServerError {
 		c.AbortWithStatus(status)
-		logger.Errorf("%s %s: %d %s", c.Request.Method, c.Request.URL.Path, status, msg)
+		logger.Errorf("request failed: %s %s: %d %s", c.Request.Method, c.Request.URL.Path, status, msg)
 		return
 	}
 
 	c.AbortWithStatusJSON(status, gin.H{"error": msg})
 	if os.Getenv("APP_ENV") == "debug" {
-		logger.Warnf("%s %s: %d %s", c.Request.Method, c.Request.URL.Path, status, msg)
+		logger.Warnf("request rejected: %s %s: %d %s", c.Request.Method, c.Request.URL.Path, status, msg)
 	}
 }

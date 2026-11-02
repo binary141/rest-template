@@ -40,7 +40,7 @@ func Connect() error {
 		return fmt.Errorf("db: ping: %w", err)
 	}
 
-	log.Println("connected to database")
+	logger.Info("connected to database")
 	return nil
 }
 
@@ -102,7 +102,7 @@ func RunMigrations() error {
 			return fmt.Errorf("commit migration %s: %w", file, err)
 		}
 
-		log.Printf("applied migration: %s", file)
+		logger.Infof("applied migration: %s", file)
 	}
 
 	return nil
