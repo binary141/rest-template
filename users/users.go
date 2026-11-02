@@ -4,8 +4,10 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/binary141/rest-template/db"
+	"github.com/binary141/rest-template/ratelimit"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -15,7 +17,18 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
+// loginLimiter allows each client IP 10 login attempts per 5 minutes.
+// A successful login clears that IP's bucket.
+var loginLimiter = ratelimit.New(10, 5*time.Minute)
+
 func Login(c *gin.Context) {
+	ip := c.ClientIP()
+	if ok, retryAfter := loginLimiter.Allow(ip); !ok {
+		c.Header("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(retryAfter)))
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many login attempts, try again later"})
+		return
+	}
+
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "unable to parse request"})
@@ -46,6 +59,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
+	loginLimiter.Reset(ip)
 	c.JSON(http.StatusOK, gin.H{"token": session.SessionID, "user": user})
 }
 

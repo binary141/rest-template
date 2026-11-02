@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/binary141/rest-template/db"
 	"github.com/binary141/rest-template/logger"
@@ -38,6 +39,21 @@ func main() {
 	}
 
 	r := gin.New()
+
+	// Only trust X-Forwarded-For from proxies listed in TRUSTED_PROXIES
+	// (comma-separated IPs or CIDRs). Otherwise clients could spoof their IP
+	// and bypass the login rate limit.
+	var trusted []string
+	for _, p := range strings.Split(os.Getenv("TRUSTED_PROXIES"), ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			trusted = append(trusted, p)
+		}
+	}
+	if err := r.SetTrustedProxies(trusted); err != nil {
+		logger.Errorf("invalid TRUSTED_PROXIES: %v", err)
+		return
+	}
+
 	r.Use(gin.Recovery())
 	if !prod {
 		r.Use(gin.Logger())

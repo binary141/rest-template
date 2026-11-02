@@ -65,6 +65,7 @@ A root admin account is seeded on first startup (see environment variables below
 | `POSTGRES_PASSWORD`  | `secret`             | PostgreSQL password |
 | `POSTGRES_DB`        | `app`                | PostgreSQL database name |
 | `POSTGRES_SSLMODE`   | `disable`            | PostgreSQL SSL mode: `disable`, `require`, `verify-ca`, or `verify-full` |
+| `TRUSTED_PROXIES`    | *(empty)*            | Comma-separated IPs/CIDRs of reverse proxies whose `X-Forwarded-For` header is trusted. Leave empty unless the API sits behind a proxy, so clients cannot spoof their IP |
 | `ROOT_USER_EMAIL`    | `admin@example.com`  | Email for the seeded root admin account |
 | `ROOT_USER_PASSWORD` | `password`           | Password for the seeded root admin account |
 
@@ -79,6 +80,8 @@ Access rules:
 - **Any authenticated user**: `/logout`.
 
 Requests without permission get `403`. Missing or expired sessions get `401`.
+
+Login is rate limited per client IP: 10 attempts per 5 minutes. The window starts at the first attempt and resets once it has passed. A successful login clears the IP's count. Over the limit, `/login` returns `429` with a `Retry-After` header. The limit is per process: counts are held in memory, so each API instance enforces its own limit (running N instances allows up to N times as many attempts), and all counts reset when the process restarts.
 
 ### Auth
 
