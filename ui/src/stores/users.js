@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import api, { setGlobalRequestHeader } from '@/utils/api';
+import { clearActivity, touchActivity } from '@/utils/session';
 
 export const useUsersStore = defineStore('users', () => {
   // Only the session token is persisted. The user is loaded from GET /me.
@@ -22,9 +23,11 @@ export const useUsersStore = defineStore('users', () => {
     if (value !== null) {
       localStorage.setItem('token', value);
       setGlobalRequestHeader('Authorization', `Token ${value}`);
+      touchActivity(true);
     } else {
       localStorage.removeItem('token');
       setGlobalRequestHeader('Authorization', undefined);
+      clearActivity();
     }
   }
 
@@ -86,6 +89,13 @@ export const useUsersStore = defineStore('users', () => {
     return response;
   }
 
+  // Signs out after the idle timeout. The 401 redirect is skipped here, because the
+  // caller is already sending the user to the login page with a reason.
+  async function endIdleSession() {
+    await api({ url: 'logout', method: 'POST', handleUnauthorized: false });
+    clearSession();
+  }
+
   return {
     token,
     loggedIn,
@@ -95,6 +105,7 @@ export const useUsersStore = defineStore('users', () => {
     fetchMe,
     logInAPI,
     logOut,
+    endIdleSession,
     logOutAll,
     updateUser,
     changePassword,

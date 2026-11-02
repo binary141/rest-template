@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useUsersStore } from '@/stores/users';
 import { setUnauthorizedHandler } from '@/utils/api';
+import { isIdleExpired } from '@/utils/session';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -30,6 +31,13 @@ router.beforeEach(async (to) => {
 
   const loginRedirect = { name: 'login', query: { next: to.fullPath } };
   if (!store.loggedIn) return loginRedirect;
+
+  // The user was idle past the server's session timeout (for example, the tab was closed or
+  // left open overnight). Sign out here instead of waiting for a request to return 401.
+  if (isIdleExpired()) {
+    await store.endIdleSession();
+    return { name: 'login', query: { next: to.fullPath, reason: 'expired' } };
+  }
 
   // After a page reload the token is stored but the user is not, so load it from the server.
   if (!store.user && !(await store.fetchMe())) return loginRedirect;

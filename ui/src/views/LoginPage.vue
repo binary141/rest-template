@@ -2,6 +2,9 @@
   <div class="page">
     <div class="card">
       <h1>Sign in</h1>
+      <p v-if="expired" class="notice">
+        Your session expired after 15 minutes of inactivity. Sign in again to continue.
+      </p>
       <form @submit.prevent="handleLogin">
         <label for="email">Email</label>
         <input
@@ -43,6 +46,7 @@ const email = ref('');
 const password = ref('');
 const error = ref('');
 const submitting = ref(false);
+const expired = route.query.reason === 'expired';
 
 async function handleLogin() {
   error.value = '';
@@ -134,6 +138,11 @@ button:disabled {
 
 .error {
   color: #f87171;
+  font-size: 0.85rem;
+}
+
+.notice {
+  color: #facc15;
   font-size: 0.85rem;
 }
 </style>

@@ -1,3 +1,5 @@
+import { markServerCall } from '@/utils/session';
+
 const GLOBAL_HEADERS = {};
 let unauthorizedHandler = null;
 
@@ -15,7 +17,7 @@ export function setGlobalRequestHeader(header, value) {
 }
 
 export default async function api(
-  { url, method = 'GET', json = null, headers = {} } = { url: '.' },
+  { url, method = 'GET', json = null, headers = {}, handleUnauthorized = true } = { url: '.' },
 ) {
   const init = { method, headers: { ...headers } };
 
@@ -45,9 +47,11 @@ export default async function api(
     }
   }
 
-  if (response.status === 401 && unauthorizedHandler) {
+  if (response.status === 401 && handleUnauthorized && unauthorizedHandler) {
     unauthorizedHandler({ url, status: response.status, body });
   }
 
-  return { ok: response.status >= 200 && response.status < 300, status: response.status, body };
+  const ok = response.status >= 200 && response.status < 300;
+  if (ok) markServerCall();
+  return { ok, status: response.status, body };
 }
