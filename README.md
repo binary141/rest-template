@@ -90,6 +90,8 @@ Access rules:
 
 Requests without permission get `403`. Missing or expired sessions get `401`.
 
+Other status codes: a malformed request or failed validation gets `400`. A request body over 1 MiB gets `400`. A duplicate email or role name gets `409`. A user or role that does not exist gets `404`, except that a role ID in a request body that does not exist gets `422`. Unexpected server failures get `500`.
+
 Login is rate limited per client IP: 10 attempts per 5 minutes. The window starts at the first attempt and resets once it has passed. A successful login clears the IP's count. Over the limit, `/api/login` returns `429` with a `Retry-After` header. The limit is per process: counts are held in memory, so each API instance enforces its own limit (running N instances allows up to N times as many attempts), and all counts reset when the process restarts.
 
 ### Auth
@@ -102,7 +104,7 @@ Login is rate limited per client IP: 10 attempts per 5 minutes. The window start
 | `GET`  | `/api/me`     | Current user and their roles |
 | `POST` | `/api/me/password` | Change password. Body: `{"currentPassword", "newPassword"}`. Signs out all other sessions. Returns `403` if the current password is wrong |
 
-New passwords must be at least 8 characters.
+New passwords must be at least 8 characters and at most 72 bytes. The 72-byte limit comes from bcrypt, which cannot hash longer input.
 
 ### Users
 
@@ -147,7 +149,7 @@ The server handles SIGINT and SIGTERM by stopping new connections and waiting up
 make lint
 ```
 
-Lint rules are in `.golangci.yml`. The Makefile target uses `golangci-lint` on your `PATH`.
+No golangci-lint config is committed, so the Makefile target runs golangci-lint's default linters. The target uses `golangci-lint` on your `PATH`.
 
 Frontend lint and formatting, run from `ui/`:
 

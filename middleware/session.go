@@ -9,32 +9,49 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Context keys set by SessionCheck. Read them with CallerID and SessionToken.
+const (
+	ctxUserID       = "userId"
+	ctxSessionToken = "sessionToken"
+)
+
+// tokenScheme is the Authorization header prefix, as in "Token <token>".
+const tokenScheme = "Token "
+
+// SessionToken returns the raw token of the current session. It is set by SessionCheck.
+func SessionToken(c *gin.Context) (string, bool) {
+	v, ok := c.Get(ctxSessionToken)
+	if !ok {
+		return "", false
+	}
+	token, ok := v.(string)
+	return token, ok
+}
+
 // SessionCheck validates the Authorization: Token <token> header and extends the session TTL.
 func SessionCheck(c *gin.Context) {
-	h := c.GetHeader("Authorization")
-	if h == "" {
+	token, ok := strings.CutPrefix(c.GetHeader("Authorization"), tokenScheme)
+	if !ok || token == "" {
 		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	parts := strings.SplitN(h, "Token ", 2)
-	if len(parts) != 2 || parts[1] == "" {
-		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
+	session, valid, err := db.IsValidSession(c.Request.Context(), token)
+	if err != nil {
+		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	session, valid := db.IsValidSession(parts[1])
 	if !valid {
 		httperror.HandleError(c, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	if err := db.ExtendSession(session.ID); err != nil {
+	if err := db.ExtendSession(c.Request.Context(), session.ID); err != nil {
 		httperror.HandleError(c, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	c.Set("sessionToken", parts[1])
-	c.Set("userId", session.UserID)
+	c.Set(ctxSessionToken, token)
+	c.Set(ctxUserID, session.UserID)
 	c.Next()
 }
