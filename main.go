@@ -22,7 +22,13 @@ import (
 
 var frontendFS embed.FS
 
-const shutdownTimeout = 10 * time.Second
+const (
+	// shutdownTimeout is how long in-flight requests get to finish after a stop signal.
+	shutdownTimeout = 10 * time.Second
+	// readHeaderTimeout stops clients from holding connections open by sending headers slowly.
+	readHeaderTimeout = 10 * time.Second
+	defaultPort       = "8080"
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -32,18 +38,27 @@ func main() {
 }
 
 func run() error {
+	// Stop on SIGINT or SIGTERM so in-flight requests can finish. Startup work uses this
+	// context too, so a stop signal also cancels a migration in progress.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	if err := db.Connect(); err != nil {
 		return fmt.Errorf("db connect: %w", err)
 	}
-	defer func() { _ = db.DB.Close() }()
+	defer func() {
+		if err := db.DB.Close(); err != nil {
+			logger.Warnf("close database: %v", err)
+		}
+	}()
 
-	if err := db.RunMigrations(); err != nil {
+	if err := db.RunMigrations(ctx); err != nil {
 		return fmt.Errorf("db migrations: %w", err)
 	}
-	if err := db.UpsertRootUser(); err != nil {
+	if err := db.UpsertRootUser(ctx); err != nil {
 		logger.Warnf("upsert root user: %v", err)
 	}
-	if err := db.SeedAdminRole(); err != nil {
+	if err := db.SeedAdminRole(ctx); err != nil {
 		logger.Warnf("seed admin role: %v", err)
 	}
 
@@ -78,12 +93,13 @@ func run() error {
 	})
 
 	api := r.Group("/api")
+	api.Use(middleware.BodyLimit())
 	api.POST("/login", users.Login)
 
 	secured := api.Group("")
 	secured.Use(middleware.SessionCheck)
 
-	admin := middleware.RequireRole("admin")
+	admin := middleware.RequireRole(db.AdminRole)
 
 	secured.GET("/me", users.Me)
 	secured.POST("/me/password", users.ChangePassword)
@@ -91,8 +107,8 @@ func run() error {
 	secured.POST("/logout", users.Logout)
 	secured.POST("/logout/all", users.LogoutAll)
 	secured.POST("/users", admin, users.CreateUser)
-	secured.PATCH("/users/:userId", middleware.RequireSelfOr("userId", "admin"), users.UpdateUser)
-	secured.GET("/users/:userId/roles", middleware.RequireSelfOr("userId", "admin"), roles.GetUserRoles)
+	secured.PATCH("/users/:userId", middleware.RequireSelfOr(db.AdminRole), users.UpdateUser)
+	secured.GET("/users/:userId/roles", middleware.RequireSelfOr(db.AdminRole), roles.GetUserRoles)
 	secured.POST("/users/:userId/roles", admin, roles.AssignRole)
 	secured.DELETE("/users/:userId/roles/:roleId", admin, roles.RemoveRole)
 
@@ -109,20 +125,22 @@ func run() error {
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = defaultPort
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
 		Handler:           r,
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
-
-	// Stop on SIGINT or SIGTERM so in-flight requests can finish.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	listenErr := make(chan error, 1)
 	go func() {
+		// This goroutine is outside the HTTP recovery middleware, so a panic must be caught here.
+		defer func() {
+			if rec := recover(); rec != nil {
+				listenErr <- fmt.Errorf("listener panicked: %v", rec)
+			}
+		}()
 		listenErr <- srv.ListenAndServe()
 	}()
 	logger.Infof("server listening on port %s", port)

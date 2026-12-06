@@ -12,6 +12,8 @@ import (
 	"math"
 	"sync"
 	"time"
+
+	"github.com/binary141/rest-template/logger"
 )
 
 type bucket struct {
@@ -19,6 +21,7 @@ type bucket struct {
 	windowStart time.Time
 }
 
+// Limiter counts attempts per key. Use New to create one.
 type Limiter struct {
 	mu      sync.Mutex
 	max     int
@@ -74,17 +77,31 @@ func RetryAfterSeconds(d time.Duration) int {
 	return int(math.Ceil(d.Seconds()))
 }
 
+// sweep runs for the life of the process. It runs outside the HTTP recovery middleware,
+// so each pass is guarded by sweepExpired.
 func (l *Limiter) sweep() {
 	ticker := time.NewTicker(l.window)
 	defer ticker.Stop()
 	for range ticker.C {
-		l.mu.Lock()
-		now := l.now()
-		for key, b := range l.buckets {
-			if now.Sub(b.windowStart) >= l.window {
-				delete(l.buckets, key)
-			}
+		l.sweepExpired()
+	}
+}
+
+// sweepExpired deletes expired buckets. A panic is logged and dropped, so one bad pass
+// does not stop later passes or crash the process.
+func (l *Limiter) sweepExpired() {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("ratelimit sweep panicked: %v", r)
 		}
-		l.mu.Unlock()
+	}()
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	for key, b := range l.buckets {
+		if now.Sub(b.windowStart) >= l.window {
+			delete(l.buckets, key)
+		}
 	}
 }
