@@ -35,7 +35,7 @@ COPY --from=ui-build /dist ./dist
 
 RUN CGO_ENABLED=0 GOOS=linux go build -tags prod -o /app/server .
 
-FROM alpine:3.22 AS final
+FROM alpine:latest AS final
 
 RUN addgroup -S app && adduser -S app -G app
 
